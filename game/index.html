@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>借风回港 — 一岛五地标 · P 巡护图 · 三低一高风柱 · 5件隐藏信物</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;font-family:"PingFang SC","Microsoft YaHei",sans-serif;color:#123}
+canvas{display:block}
+.panel{position:fixed;background:rgba(255,252,244,.88);border:1px solid rgba(30,80,110,.25);border-radius:14px;padding:10px 14px;box-shadow:0 6px 24px rgba(0,40,70,.18);backdrop-filter:blur(4px);z-index:5}
+#title{top:14px;left:14px;max-width:430px}#title h1{margin:0;font-size:26px;letter-spacing:3px;color:#14506e}
+#title .sub{font-size:13px;color:#567;margin-top:2px}
+#objective{margin-top:8px;font-size:15px;font-weight:600;color:#8a4b12}
+#checklist{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:13px}
+#checklist span{background:#eef4f6;border-radius:20px;padding:3px 10px;color:#456}
+#checklist span.done{background:#ffe9b8;color:#7a5200;font-weight:700}
+#hud{top:14px;right:14px;text-align:right;font-size:14px}
+#params{font-size:12.5px;color:#567;margin-top:4px;max-width:360px}
+#controls{bottom:14px;left:14px;font-size:13px;color:#345;line-height:1.7}
+#prompt{position:fixed;left:50%;bottom:18%;transform:translateX(-50%);background:rgba(20,60,85,.9);color:#ffe9b8;
+ font-size:19px;font-weight:700;padding:9px 22px;border-radius:26px;opacity:0;transition:opacity .15s;z-index:6}
+#toast{position:fixed;left:50%;top:16%;transform:translateX(-50%);background:rgba(255,248,225,.95);color:#6b4400;
+ font-size:17px;font-weight:600;padding:10px 24px;border-radius:14px;opacity:0;transition:opacity .25s;z-index:6;box-shadow:0 8px 30px rgba(0,40,70,.25)}
+.marker{position:fixed;transform:translate(-50%,-100%);background:rgba(20,70,100,.72);color:#fff;font-size:12.5px;
+ padding:3px 10px;border-radius:14px;pointer-events:none;z-index:4;white-space:nowrap}
+.marker:after{content:"";position:absolute;left:50%;top:100%;transform:translateX(-50%);border:6px solid transparent;border-top-color:rgba(20,70,100,.72)}
+#win{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:8;pointer-events:none}
+#win .card{background:rgba(255,250,235,.94);border:2px solid #f2b134;border-radius:22px;padding:30px 52px;text-align:center;box-shadow:0 20px 60px rgba(0,30,60,.35)}
+#win h2{margin:0;font-size:38px;letter-spacing:6px;color:#14506e}#win p{font-size:17px;color:#765}
+#flightGuide{position:fixed;bottom:23%;left:50%;transform:translateX(-50%);white-space:nowrap;border-radius:24px;color:#fff9d7;background:#103742ed;border:1px solid #ffd987;padding:9px 20px;font:600 clamp(13px,1.3vw,18px) system-ui;box-shadow:0 4px 15px #001b2630;z-index:5;pointer-events:none}#win{align-items:flex-end;padding-bottom:5vh}#win .card{padding:16px 40px;border-radius:18px;background:#092738ed;color:white;border:1px solid #efc56e}#win h2{font-size:30px;color:#ffe9b2}#win p{margin:10px;color:white}#restart{pointer-events:auto;cursor:pointer;border:0;padding:12px 32px;background:#ffd475;color:#093454;border-radius:24px;font-weight:700;font-size:17px}body.ending>.panel,body.ending>#markers,body.ending>#prompt,body.ending>#toast,body.ending>#flightGuide{display:none!important}:root{--navy:#102f38;--gold:#ffcf72}
+.panel{background:rgba(10,36,43,.88);color:#eaf5e9;border:1px solid #eff8de33;border-radius:12px;box-shadow:0 4px 12px #18374325;backdrop-filter:none}
+#title{max-width:min(380px,48vw);padding:14px 18px;border-left:4px solid var(--gold)}
+#title h1{color:#f8f0d4;font-size:21px}#title .sub,#params,#checklist{display:none}
+#objective{color:#ffe3a3;font-weight:500;font-size:14px}
+body.details #params,body.details #title .sub{display:block;color:#d2e3df}
+body.details #checklist{display:flex}#checklist span{color:var(--navy)}
+#hud,#controls{color:#e2eee8;font-size:12px}#controls{max-width:38vw}
+#prompt{background:var(--navy);font-size:16px;bottom:15%;border:1px solid #ffdc8c80}
+#toast{box-shadow:none;font-size:14px}
+@media(max-width:900px){#controls{font-size:10px;max-width:32vw}#title{padding:8px}#title h1{font-size:16px}#objective{font-size:12px}}
+</style></head><body>
+<div id="markers"></div>
+<div class="panel" id="title"><h1>借风回港</h1>
+<div class="sub">一岛五地标 · 五主动作 · 三低一高风柱 · 5件隐藏信物</div>
+<div id="objective"></div><div id="checklist"></div></div>
+<div class="panel" id="hud"><div id="timer">0:00</div><div id="params"></div></div>
+<div class="panel" id="controls">W/S 前后 · A/D 左右 · 方向键移动· 空格 跳跃/按住滑翔 · Q 切换目标 · 靠近并面向目标互动<br>拖动鼠标 转视角 · 滚轮 缩放 · H 参数 · T 滑翔比 · R 重新开始</div>
+<div id="prompt"></div><div id="toast"></div>
+<div id="win"><div class="card"><h2>全湾亮灯</h2><p id="winTime"></p><p><button id="restart">重新开始　R</button></p></div></div>
+
+<script src="three.min.js"></script>
+<script src="world.js"></script>
+<script src="ecology.js"></script>
+<script src="dispatch.js"></script>
+<script src="survey.js"></script>
+<script src="start.js"></script>
+</body></html>
