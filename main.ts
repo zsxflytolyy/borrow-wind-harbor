@@ -127,7 +127,7 @@ function checkInterface(html: string, files: Map<string, Buffer>) {
 function validateGame(files: Map<string, Buffer>) {
   const html = files.get('index.html')?.toString('utf8')
   requireValid(html, 'Missing offline game entry')
-  const order = ['three.min.js', 'world.js', 'ecology.js', 'dispatch.js', 'survey.js', 'start.js']
+  const order = ['three.min.js', 'world.js', 'ecology.js', 'dispatch.js', 'survey.js', 'passage.js', 'harbor.js', 'start.js']
   const tags = Array.from(html.matchAll(/<script\b[^>]*>/gi))
   requireValid(tags.length === order.length, 'Unexpected scripts in offline entry')
   const scripts = Array.from(html.matchAll(/<script\s+src="([^"]+)"\s*><\/script>/gi), m => m[1])
@@ -180,4 +180,4 @@ publish('game', game)
 publish('screenshots', photos)
 const report = buildDossier(destination, limits)
 writeFileSync(join(destination, 'dossier.json'), report, { flag: 'wx' })
-console.log('R8.9 verified', bytes, 'game bytes,', photos.size, 'photographs')
+console.log('Kit93 verified', bytes, 'game bytes,', photos.size, 'photographs')
