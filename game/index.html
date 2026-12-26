@@ -37,10 +37,10 @@ body.details #checklist{display:flex}#checklist span{color:var(--navy)}
 @media(max-width:900px){#controls{font-size:10px;max-width:32vw}#title{padding:8px}#title h1{font-size:16px}#objective{font-size:12px}}
 /* Keep the horizon free while sightseeing. Essential interaction prompts stay visible. */
 body.lookout #area-guide,body.lookout #toast,body.lookout #title,body.lookout #controls,body.lookout #hud,body.lookout #markers,body.lookout #flightGuide{display:none!important}
-</style></head><body>
+body.at-watch #flightGuide,body.at-watch #area-guide,body.at-watch #markers{display:none!important}body.at-watch>div:not(#watch97):not(#win),body.watch-route #tool-guide97,body.watch-route #area-guide,body.watch-route #flightGuide{display:none!important}body.at-watch #watch97{bottom:5%!important}body.lookout #prompt,body.watch-route:not(.at-watch) #prompt:empty{display:none!important}</style></head><body>
 <div id="markers"></div>
 <div class="panel" id="title"><h1>借风回港</h1>
-<div class="sub">三条风路，一盏归灯 · 0 展开邮路</div>
+<div class="sub">三条风路，一盏归灯 · 0 邮路 · 5 海防值勤</div>
 <div id="objective"></div><div id="checklist"></div></div>
 <div class="panel" id="hud"><div id="timer">0:00</div><div id="params"></div></div>
 <div class="panel" id="controls">W/S 前后 · A/D 左右 · 方向键移动· 空格 跳跃/按住滑翔 · 0 邮路 · Y 定向 · Q 切换目标 · 靠近并面向目标互动<br>拖动鼠标 转视角 · 滚轮 缩放 · H 参数 · 9 观景 · T 滑翔比 · R 重新开始</div>
@@ -52,5 +52,9 @@ body.lookout #area-guide,body.lookout #toast,body.lookout #title,body.lookout #c
 <script src="ecology.js"></script>
 <script src="dispatch.js"></script>
 <script src="survey.js"></script>
-<script src="passage.js"></script><script src="harbor.js"></script><script src="start.js"></script>
+<script src="passage.js"></script><script src="harbor.js"></script><script src="coast.js"></script><script src="start.js"></script>
 </body></html>
+
+
+
+

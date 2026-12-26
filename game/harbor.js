@@ -5,7 +5,7 @@ const crew91=(()=>{
   ['渔夫 · 石川',-4,24,1.7,0,0x345273,1.03,'横风时我会贴着岸走。','潮退再进洞，别追着浪跑。'],
   ['摊主 · 稻穗',21,10,2,0,0xc28126,.97,'环线的邮戳就在棚边。','灯芯怕潮，收好再走。'],
   ['守灯人 · 沈白',-54,-45,0,1.8,0x94443a,1,'白塔收急信，来这边盖戳。','西洞口朝东走，蓝晶旁有灯芯。'],
-  ['守望人 · 岚',49,-141,1.2,0,0x675688,1.02,'从山顶折返，记得留一枚风令。','沿原路下山，绕到洞口再进。'],
+  ['守望人 · 岚',46.4,-140,1.2,0,0x675688,1.02,'从山顶折返，记得留一枚风令。','沿原路下山，绕到洞口再进。'],
   ['值守员 · 云青',27,-99,1.6,0,0x32705e,.98,'西口在电台东边。','灯芯就位，按顺序点灯。']
  ]
  const note=document.createElement('div')
@@ -68,7 +68,7 @@ const crew91=(()=>{
  for(let i=-1;i<=1;i++)chimes.add(cyl(.026,.034,.34+i*.06,MAT.gold,i*.12,-.2,0,8))
  chimes.position.set(20.56,stall.position.y+2.43,9.92);scene.add(chimes);batch(chimes)
  const pennant=box(.026,.45,1.18,MAT.red,0,0,.59)
- const pole=new THREE.Group();pole.position.set(48,groundAt(48,-144)+3,-144)
+ const pole=new THREE.Group();pole.position.set(55,groundAt(55,-140)+3,-140)
  pole.add(cyl(.025,.045,3,timber,0,-1.5,0),pennant);scene.add(pole)
  const rope=new THREE.Group()
  rope.position.set(-4,5.85,24)
@@ -101,7 +101,7 @@ const crew91=(()=>{
    const gap=p.distanceTo(worker.actor.position)
    if(gap<min){min=gap;speaker=worker}
   }
-  note.hidden=!speaker||!!work||state.finished||document.body.classList.contains("lookout")
+  note.hidden=document.body.classList.contains("at-watch")||!speaker||!!work||state.finished||document.body.classList.contains("lookout")
   if(speaker){
    const text=speaker.name+'　'+(passage91.a.stage?speaker.after:speaker.before)
    if(text!==note.textContent)note.textContent=text
@@ -119,3 +119,5 @@ const crew91=(()=>{
  }
  return {frame,crew}
 })()
+
+

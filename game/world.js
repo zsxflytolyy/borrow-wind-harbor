@@ -41,7 +41,7 @@ function terrainH(x,z){
  const a=Math.atan2(z,x),reach=coast81(a)-117
  const ridge=3.65+6.3*Math.exp(-((x+96)**2+(z+130)**2)/840)+4.5*Math.exp(-((x-147)**2+(z+42)**2)/520)+2.8*Math.exp(-((x+174)**2+(z-12)**2)/620)+1.15*Math.sin(x*.089+z*.05)+.8*Math.cos(z*.16)+2.4*Math.exp(-((x-43)**2+(z+117)**2)/370)
  const w=ramp81((r-92)/21)*ramp81(reach/14)
- let y=h*(1-w)+w*ridge*ramp81((117+reach-r)/18)
+ let y=h*(1-w)+w*ridge*ramp81((117+reach-r)/18)-1.65*ramp81((z-115)/6)*ramp81((10-Math.abs(x-3.6))/6)
  if(x>5&&x<103&&z< -90){
  const R=Math.hypot((x-54)*.88,z+146)
  y+=(30.6-y)*ramp81((40-R)/34)
@@ -70,6 +70,7 @@ const propCounts={harbor:0,coast:0,mountain:0,summit:0};
 function tree(x,z,s=1){
  // Keep the tower's approach clear from the outer pier. Retain both pines.
  if(z>-48&&z< -27&&Math.abs(x+58-(z+52)*.47)<5.5)x-=7
+ if(Math.hypot(x+52,z+46)<7.5)x+=x<-52?-8:8
  const g=new THREE.Group(),h=terrainH(x,z);g.add(cyl(.22*s,.32*s,2.2*s,MAT.trunk,0,1.1*s,0));
  g.add(fir8(s,3,1.55,1.78));g.add(fir8(s,3,3.82,1.12));g.position.set(x,h,z);g.rotation.y=rr(0,6.28);if(!clear87(x,z))scene.add(g);}
 const stones86=[]
@@ -212,7 +213,7 @@ scene.add(player);
 const state={pos:new THREE.Vector3(START.x,START.y,START.z),vy:0,yaw:0,pitch:.32,dist:13,gliding:false,grounded:true,
  hasFuse:false,done:{dock:false,ship:false,station:false,windmill:false,lighthouse:false},keeps:0,t0:performance.now(),finished:false,ringPassed:false};
 function groundAt(x,z){let g=x>9&&x<100&&z< -90&&z> -190?hoof85(x,z):terrainH(x,z);
- if(Math.abs(x)<8.5&&z>-4&&z<80)g=Math.max(g,2.25);                       // 码头
+ if(Math.abs(x-3.6)<2.2&&z>108.16&&z<120.97)g=Math.max(g,1.26);if(Math.abs(x)<8.5&&z>-4&&z<80)g=Math.max(g,2.25);                       // 码头
  if(x>34&&x<74&&Math.abs(z+103-bend87(x))<4.05)g=4.21+rise88(x);if(bridgeDown>.9&&Math.abs(x-46)<2&&z>=26&&z<=52)g=Math.max(g,terrainH(46,26)+1); // 跨谷桥
  return g;}
 /* ---- HUD ---- */
@@ -533,7 +534,7 @@ function deerStep84(d,speed,dt,flight){
 const wild82=(()=>{
  const V=THREE.Vector3,clamp=THREE.MathUtils.clamp,herd=[],wood=M(0x81421e),hide=M(0xb36432),muzzle=M(0xf6dca8),black=M(0x251b19),bone=M(0xceac78)
  const hud=document.createElement('div')
- hud.style.cssText='position:fixed;left:50%;bottom:16%;max-width:94vw;text-align:center;transform:translateX(-50%);pointer-events:none;color:white;background:#102f30db;border:1px solid #f2dd9544;padding:7px 14px;border-radius:18px;font:600 14px/1.35 system-ui;white-space:normal;z-index:9'
+ hud.id='tool-guide97';hud.style.cssText='position:fixed;left:50%;bottom:16%;max-width:94vw;text-align:center;transform:translateX(-50%);pointer-events:none;color:white;background:#102f30db;border:1px solid #f2dd9544;padding:7px 14px;border-radius:18px;font:600 14px/1.35 system-ui;white-space:normal;z-index:9'
  document.body.appendChild(hud)
  function rod(root,a,b,r,mat,r2=r){
  const v=new V(...a),w=new V(...b),m=cyl(r2,r,w.distanceTo(v),mat,0,0,0,7)
@@ -829,7 +830,20 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  const camTarget=state.pos.clone().add(new THREE.Vector3(0,2.2,0));
  const camPos=camTarget.clone().add(new THREE.Vector3(
    -Math.sin(state.yaw)*Math.cos(state.pitch),Math.sin(state.pitch)+.13,-Math.cos(state.yaw)*Math.cos(state.pitch)).multiplyScalar(state.dist));
+ // Shorten the boom smoothly near the tower wall and signal shelter.
+ const approach96=ramp81((7-Math.hypot(state.pos.x+52,state.pos.z+45))/4)
+ if(approach96)camPos.lerp(camTarget,approach96*Math.max(0,1-3.45/state.dist))
  camPos.y=Math.max(camPos.y,groundAt(camPos.x,camPos.z)+1.4);
+ // Move to the operator's shoulder at a console, retaining the user's zoom when closer.
+ for(const site of watchCoast.all){
+  const gap=Math.hypot(state.pos.x-site.x,state.pos.z-site.z+.48)
+  if(gap>2.75||Math.abs(state.pos.y-site.y)>.7||!state.grounded)continue
+  const w=ramp81((2.75-gap)/1.85)*ramp81((Math.cos(state.yaw)-.44)/.5)
+  const offset=site===watchCoast.all[2]?.65:1.22
+  const lens=Math.min(3.3,state.dist)
+  camPos.lerp(new THREE.Vector3(site.x+offset,site.y+2.37,site.z-lens),w)
+  camTarget.lerp(new THREE.Vector3(site.x+.14,site.y+1.67,site.z+.12),w)
+ }
  atlas87.camera(camTarget,camPos);ecology88.shoulder(camTarget,camPos,dt);camera.position.lerp(camPos,(!cameraReady||shot||atlas87.close)?1:Math.min(1,dt*7));camera.lookAt(camTarget);cameraReady=true;
  /* HUD */ showGuide();
  harborPrompt();
@@ -837,7 +851,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
 
  const sec=Math.floor((performance.now()-state.t0)/1000);
  const timer87=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')+' · 信物 '+state.keeps+'/5'+(state.gliding?' · 滑翔中':'');
- if($('timer').textContent!==timer87)$('timer').textContent=timer87;seabreeze(dt);coastFrame(dt);finishView(dt);camera.updateMatrixWorld();layoutMarkers();wild82.tick(dt);wind83.tick(dt);breeze84.frame(dt);landing85.frame();atlas87.frame();ecology88.frame(dt);dispatch89.frame(dt);survey89.frame(dt);passage91.frame(dt);crew91.frame();
+ if($('timer').textContent!==timer87)$('timer').textContent=timer87;seabreeze(dt);coastFrame(dt);finishView(dt);camera.updateMatrixWorld();layoutMarkers();wild82.tick(dt);wind83.tick(dt);breeze84.frame(dt);landing85.frame();atlas87.frame();ecology88.frame(dt);dispatch89.frame(dt);survey89.frame(dt);passage91.frame(dt);crew91.frame();watchCoast.frame(dt);
 
 
  if(elapsed-lastShadow84>=.032||keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD||keys.ArrowUp||keys.ArrowDown||keys.ArrowLeft||keys.ArrowRight||state.gliding||!state.grounded||work||keys.KeyJ){renderer.shadowMap.needsUpdate=true;lastShadow84=elapsed}
@@ -1201,6 +1215,17 @@ const footprint=new THREE.Mesh(new THREE.RingGeometry(.32,.375,36),new THREE.Mes
 footprint.rotation.x=-Math.PI/2;scene.add(footprint)
 const handPoint=new THREE.Vector3(),sites=[new THREE.Vector3(6,3.307,14.64),new THREE.Vector3(-6,3.426,14.475),end.clone().add(new THREE.Vector3(-.131,0,-.09))]
 const hand=limbs[1],downArm=new THREE.Vector3(0,-1,0)
+function reachPalm(dest,w){
+  const v=chest.worldToLocal(dest.clone()).sub(hand.arm.position)
+  const length=Math.min(.652,Math.max(.08,v.length())),upper=.308,lower=Math.hypot(.048,.341)
+  const alpha=Math.acos(THREE.MathUtils.clamp((upper*upper+length*length-lower*lower)/(2*upper*length),-1,1))
+  const axis=v.normalize(),bend=new THREE.Vector3(.35,-1,-.45);bend.addScaledVector(axis,-bend.dot(axis)).normalize()
+  const elbowDir=axis.clone().multiplyScalar(Math.cos(alpha)).addScaledVector(bend,Math.sin(alpha))
+  const q=new THREE.Quaternion().setFromUnitVectors(downArm,elbowDir)
+  hand.arm.quaternion.slerp(q,w)
+  const lowerDir=axis.multiplyScalar(length).addScaledVector(elbowDir,-upper).normalize().applyQuaternion(q.clone().conjugate())
+  hand.elbow.quaternion.slerp(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(-.048,-.341,0).normalize(),lowerDir),w)
+}
 function portFrame(dt){
  const d=state.done,a=work&&spots.indexOf(work.s)
  ferry.position.set(-98-ferryT*12,.24+Math.sin(elapsed*1.4)*.036,71+ferryT*15)
@@ -1217,15 +1242,7 @@ function portFrame(dt){
   pilot.position.y-=crouch
   for(const l of limbs){l.hip.rotation.x-=crouch*3.45;l.knee.rotation.x+=crouch*6.9;l.foot.rotation.x-=crouch*3.45}
   player.updateMatrixWorld(true)
-  const v=chest.worldToLocal(dest.clone()).sub(hand.arm.position)
-  const length=Math.min(.652,Math.max(.08,v.length())),upper=.308,lower=Math.hypot(.048,.341)
-  const alpha=Math.acos(THREE.MathUtils.clamp((upper*upper+length*length-lower*lower)/(2*upper*length),-1,1))
-  const axis=v.normalize(),bend=new THREE.Vector3(.35,-1,-.45);bend.addScaledVector(axis,-bend.dot(axis)).normalize()
-  const elbowDir=axis.clone().multiplyScalar(Math.cos(alpha)).addScaledVector(bend,Math.sin(alpha))
-  const q=new THREE.Quaternion().setFromUnitVectors(downArm,elbowDir)
-  hand.arm.quaternion.slerp(q,w)
-  const lowerDir=axis.multiplyScalar(length).addScaledVector(elbowDir,-upper).normalize().applyQuaternion(q.clone().conjugate())
-  hand.elbow.quaternion.slerp(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(-.048,-.341,0).normalize(),lowerDir),w)
+  reachPalm(dest,w)
  }
  player.updateMatrixWorld(true)
  handPoint.set(-.048,-.341,0).applyMatrix4(hand.elbow.matrixWorld)
@@ -1997,10 +2014,11 @@ const breeze84=(()=>{
  dummy.scale.setScalar(.21+u*.95);dummy.updateMatrix();smoke.setMatrixAt(i,dummy.matrix)
  }smoke.instanceMatrix.needsUpdate=true
  const pos=scarf.geometry.attributes.position
+ const shelter=ramp81((4.4-Math.hypot(p.x+52,p.z+45))/2.2)
  base84.set(0,.476,-.168).applyMatrix4(chest.matrixWorld)
  for(let j=0;j<pos.count;j++){
- const u=(j%13)/12,v=j<13?-.065:.065,k=(.58+state.keeps*.06)*u
- pos.setXYZ(j,base84.x+w.x*k-.21*Math.sin(state.yaw)*u,base84.y+v-.19*u+.062*u*Math.sin(t*7-u*9),base84.z+w.y*k-.21*Math.cos(state.yaw)*u)
+ const u=(j%13)/12,v=j<13?-.065:.065,k=(.58+state.keeps*.06)*u*(1-.86*shelter)
+ pos.setXYZ(j,base84.x+w.x*k-.21*Math.sin(state.yaw)*u,base84.y+v-(.19+.23*shelter)*u+.062*u*Math.sin(t*7-u*9),base84.z+w.y*k-.21*Math.cos(state.yaw)*u)
  }
  pos.needsUpdate=true;scarf.geometry.computeVertexNormals()
  for(const [m,src] of bands){
@@ -2565,4 +2583,9 @@ const pads88=(()=>{
  a.needsUpdate=true
  }}
 })()
+
+
+
+
+
 
