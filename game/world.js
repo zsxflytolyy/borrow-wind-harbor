@@ -67,7 +67,10 @@ const skyClouds=[];
 for(let i=0;i<16;i++){const g=new THREE.Group();for(let j=0;j<4;j++){const s=new THREE.Mesh(new THREE.SphereGeometry(rr(3,6),10,8),M(0xffffff,1));s.position.set(j*4-6,rr(-1,1),rr(-2,2));s.scale.y=.45;g.add(s);}g.position.set(rr(-160,160),rr(48,72),rr(-160,160));skyClouds.push(g);scene.add(g);}
 /* ---- 密度道具 100/70/45/25 ---- */
 const propCounts={harbor:0,coast:0,mountain:0,summit:0};
-function tree(x,z,s=1){const g=new THREE.Group(),h=terrainH(x,z);g.add(cyl(.22*s,.32*s,2.2*s,MAT.trunk,0,1.1*s,0));
+function tree(x,z,s=1){
+ // Keep the tower's approach clear from the outer pier. Retain both pines.
+ if(z>-48&&z< -27&&Math.abs(x+58-(z+52)*.47)<5.5)x-=7
+ const g=new THREE.Group(),h=terrainH(x,z);g.add(cyl(.22*s,.32*s,2.2*s,MAT.trunk,0,1.1*s,0));
  g.add(fir8(s,3,1.55,1.78));g.add(fir8(s,3,3.82,1.12));g.position.set(x,h,z);g.rotation.y=rr(0,6.28);if(!clear87(x,z))scene.add(g);}
 const stones86=[]
 function stone86(m,r){stones86.push({x:m.position.x,z:m.position.z,r:r+.92})}
@@ -259,7 +262,36 @@ function nearSpot(){let best=null,bd=1e9;for(const s of spots){if(!s.can())conti
 /* ---- 输入 ---- */
 const keys={};let dragging=false,lx=0,ly=0;
 // Navigation targets use existing quest eligibility. No movement or landing correction.
-let selectedSpot=null;let work=null; function bearing(s){if(s===spots[6])return Math.atan2(s.x+.19-state.pos.x,s.z+.53-state.pos.z);return spots.indexOf(s)<3?Math.atan2(s.x-state.pos.x,s.z+.58-state.pos.z):Math.atan2(s.x-state.pos.x,s.z-state.pos.z)} function facing(s){return Math.cos(state.yaw-bearing(s))>.62||spots.indexOf(s)>=3&&Math.hypot(s.x-state.pos.x,s.z-state.pos.z)<.35} function advanceWork(dt){if(!work)return;const a=work;if(!a.applied&&(!onFoot()||nearSpot()!==a.s||!facing(a.s))){work=null;return}a.time+=dt;if(a.time>=.222&&!a.applied){a.applied=true;a.s.act()}if(a.time>=.64)work=null} 
+let selectedSpot=null;let work=null; function bearing(s){if(s===spots[6])return Math.atan2(s.x+.19-state.pos.x,s.z+.53-state.pos.z);return spots.indexOf(s)<3?Math.atan2(s.x-state.pos.x,s.z+.58-state.pos.z):Math.atan2(s.x-state.pos.x,s.z-state.pos.z)} function facing(s){return Math.cos(state.yaw-bearing(s))>.62||spots.indexOf(s)>=3&&Math.hypot(s.x-state.pos.x,s.z-state.pos.z)<.35} 
+function advanceWork(dt){
+ if(!work)return
+ const action=work
+ if(!action.applied&&(!onFoot()||nearSpot()!==action.s||!facing(action.s))){
+   work=null
+   return
+ }
+ action.time+=dt
+ // Take a short approach step from the outside edge of the footprint.
+ // No snap, no extended arms. Keep movement and facing under player control.
+ if(action.s===spots[0]&&!action.applied){
+   const p=state.pos,dx=6-p.x,dz=14-p.z
+   const offset=Math.hypot(dx,dz)
+   if(offset>.18&&p.z<13.84&&!keys.KeyW&&!keys.KeyA&&!keys.KeyS&&!keys.KeyD&&
+      !keys.ArrowUp&&!keys.ArrowDown&&!keys.ArrowLeft&&!keys.ArrowRight){
+     const step=Math.min(offset-.17,dt*1.55)
+     p.x+=step*dx/offset
+     p.z+=step*dz/offset
+     action.stepping=true
+   }else action.stepping=false
+ }
+ // The fuse transfers in portFrame, after the hand pose is solved.
+ const trigger=action.s===spots[0]?Infinity:.222
+ if(!action.applied&&action.time>=trigger){
+   action.applied=true
+   action.s.act()
+ }
+ if(action.time>=.64)work=null
+}
 function onFoot(){
  return state.grounded && Math.abs(state.pos.y-groundAt(state.pos.x,state.pos.z))<=0.25;
 }
@@ -278,7 +310,21 @@ function cycleSpot(){ if(state.done.windmill&&!dispatch89.sent){dispatch89.face(
 }
 function waypoint(dest){return dest===spots[0]&&state.pos.z<PAD.z-4?{x:PAD.x,z:PAD.z,label:()=>"码头落点"}:dest;} function useOrFace(){
  const nearby=onFoot() && nearSpot();
- if(work)return;if(nearby){if(!facing(nearby)){state.yaw=bearing(nearby);return}if(nearby===spots[6]||spots.indexOf(nearby)<3)work={s:nearby,time:0};else nearby.act();return;}
+ if(work)return
+ if(nearby){
+   if(!facing(nearby)){state.yaw=bearing(nearby);return}
+   const slot=spots.indexOf(nearby)
+   if(slot===6||slot<3){
+     work={s:nearby,time:0}
+     const prompt=$('prompt')
+     prompt.textContent=slot===6?'正在发送巡护记录…':['正在拿取…','正在安装…','正在解缆…'][slot]
+     prompt.animate([
+       {boxShadow:'0 0 0 2px #ffe487',color:'#fff3bc'},
+       {boxShadow:'0 0 0 7px #ffe48700',color:'#ffffff'}
+     ],{duration:260,easing:'ease-out'})
+   }else nearby.act()
+   return
+ }
  const s=waypoint(targetSpot());
  if(!s)return;
  const dx=s.x-state.pos.x,dz=s.z-state.pos.z;
@@ -722,7 +768,7 @@ const wild82=(()=>{
  $('markers').style.display=mode?'none':''
  let hide87=!!(state.finished||(!mode&&(elapsed>10&&Math.hypot(state.pos.x,state.pos.z)<74||work)))
  if(wind83.active){hide87=false;msg=wind83.clue();tip.style.display='none';$('objective').style.display='none';$('markers').style.display='none'}
- if($('prompt').textContent||landing85.active)hide87=true;if(hud.hidden!==hide87)hud.hidden=hide87; if(hud.textContent!==msg)hud.textContent=msg
+ if($('prompt').textContent||landing85.active||document.body.classList.contains('lookout'))hide87=true;if(hud.hidden!==hide87)hud.hidden=hide87; if(hud.textContent!==msg)hud.textContent=msg
  }
  return {pins,places,tick,take,herd,course,get stats(){return {bag,mode,stage,best,pull}}}
 })()
@@ -745,14 +791,14 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
      if(move.lengthSq())state.pos.addScaledVector(move.normalize(),P.walk*dt*(keys.ShiftLeft||keys.ShiftRight?.34:1));}
    state.pos.y+=state.vy*dt;
  }else{state.grounded=true;state.gliding=false;state.vy=0;state.pos.y=ground;
-   if(move.lengthSq()){move.normalize();state.pos.addScaledVector(move,wind83.walk()*dt);walkPhase+=dt*9;}}
+   if(move.lengthSq()){move.normalize();state.pos.addScaledVector(move,wind83.walk()*passage91.speed(move)*dt);walkPhase+=dt*9;}}
  /* 风柱 */
  for(const c of columns){if(!c.active)continue;c.leaves.rotation.y+=dt*2.6;
    const buff=c.leaves.instanceMatrix;for(let i=0;i<26;i++)buff.array[i*16+13]=(i*P.windCap/26+elapsed*3)%P.windCap;buff.needsUpdate=true;
    if(Math.hypot(state.pos.x-c.x,state.pos.z-c.z)<P.windR&&state.pos.y<c.base+P.windCap){
      state.pos.y=Math.min(c.base+P.windCap,state.pos.y+P.windLift*dt);state.vy=0;state.grounded=false;}}
  /* 落地/落水 */
- atlas87.resolve(oldX,oldZ);const g2=groundAt(state.pos.x,state.pos.z);if(state.grounded&&atlas87.close)state.pos.y=g2;if(state.grounded&&state.pos.z< -108&&Math.abs(state.pos.x-54)<44)state.pos.y=g2;
+ passage91.tideGate(oldX);atlas87.resolve(oldX,oldZ);const g2=groundAt(state.pos.x,state.pos.z);if(state.grounded&&atlas87.close)state.pos.y=g2;if(state.grounded&&state.pos.z< -108&&Math.abs(state.pos.x-54)<44)state.pos.y=g2;
  if(state.pos.y<=g2){state.pos.y=g2;state.vy=0;state.grounded=true;state.gliding=false;}
  if(Math.hypot(state.pos.x,state.pos.z)>110&&g2<.28&&state.pos.y<.55){
    const safe=1-Math.min(.12,dt*5.5/Math.hypot(state.pos.x,state.pos.z))
@@ -776,7 +822,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  steer8(move,dt);
 
  wingL.visible=wingR.visible=state.gliding;
- pose(dt,move.lengthSq()>0);portFrame(dt);
+ pose(dt,move.lengthSq()>0||!!work?.stepping);portFrame(dt);
 
 
  /* 相机 */
@@ -784,14 +830,14 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
  const camPos=camTarget.clone().add(new THREE.Vector3(
    -Math.sin(state.yaw)*Math.cos(state.pitch),Math.sin(state.pitch)+.13,-Math.cos(state.yaw)*Math.cos(state.pitch)).multiplyScalar(state.dist));
  camPos.y=Math.max(camPos.y,groundAt(camPos.x,camPos.z)+1.4);
- atlas87.camera(camTarget,camPos);camera.position.lerp(camPos,(!cameraReady||shot||atlas87.close)?1:Math.min(1,dt*7));camera.lookAt(camTarget);cameraReady=true;
+ atlas87.camera(camTarget,camPos);ecology88.shoulder(camTarget,camPos,dt);camera.position.lerp(camPos,(!cameraReady||shot||atlas87.close)?1:Math.min(1,dt*7));camera.lookAt(camTarget);cameraReady=true;
  /* HUD */ showGuide();
  harborPrompt();
 
 
  const sec=Math.floor((performance.now()-state.t0)/1000);
  const timer87=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')+' · 信物 '+state.keeps+'/5'+(state.gliding?' · 滑翔中':'');
- if($('timer').textContent!==timer87)$('timer').textContent=timer87;seabreeze(dt);coastFrame(dt);finishView(dt);camera.updateMatrixWorld();layoutMarkers();wild82.tick(dt);wind83.tick(dt);breeze84.frame(dt);landing85.frame();atlas87.frame();ecology88.frame(dt);dispatch89.frame(dt);survey89.frame(dt);
+ if($('timer').textContent!==timer87)$('timer').textContent=timer87;seabreeze(dt);coastFrame(dt);finishView(dt);camera.updateMatrixWorld();layoutMarkers();wild82.tick(dt);wind83.tick(dt);breeze84.frame(dt);landing85.frame();atlas87.frame();ecology88.frame(dt);dispatch89.frame(dt);survey89.frame(dt);passage91.frame(dt);crew91.frame();
 
 
  if(elapsed-lastShadow84>=.032||keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD||keys.ArrowUp||keys.ArrowDown||keys.ArrowLeft||keys.ArrowRight||state.gliding||!state.grounded||work||keys.KeyJ){renderer.shadowMap.needsUpdate=true;lastShadow84=elapsed}
@@ -1045,7 +1091,7 @@ function align87(dt){
  pilot.position.y+=offset87
 }
 function pose(dt,moving){
- const s=state,air=!s.grounded,run=moving&&!air&&!work
+ const s=state,air=!s.grounded,run=moving&&!air&&(!work||work.stepping)
  const mix=(a,b,t)=>a+(b-a)*t,smooth=t=>1-Math.exp(-dt*t)
  if(wasFlying&&!air)landTime8=0
  if(!wasFlying&&air&&s.vy>2)launch8=1
@@ -1161,10 +1207,11 @@ function portFrame(dt){
  ferry.rotation.y=-.66*ferryT
  ferry.rotation.z=.022*Math.sin(elapsed*1.2)
  if(work){
-  const t=Math.min(1,work.time/.225,(.64-work.time)/.28),w=Math.max(0,t*t*(3-2*t))
+  const reachSeconds=work.s===spots[0]?.108:.225
+  const t=Math.min(1,work.time/reachSeconds,(.64-work.time)/.28),w=Math.max(0,t*t*(3-2*t))
   const dest=sites[a]
   player.rotation.y+=Math.atan2(Math.sin(bearing(work.s)-player.rotation.y),Math.cos(bearing(work.s)-player.rotation.y))*Math.min(1,dt*17)
-  chest.rotation.x+=w*(a===6?.28:[.49,.29,.68][a])
+   chest.rotation.x+=w*(a===6?.28:[.63,.29,.68][a])
   skull.rotation.x+=w*.18
   const crouch=w*(a===6?.02:[.064,.022,.2][a])
   pilot.position.y-=crouch
@@ -1182,6 +1229,15 @@ function portFrame(dt){
  }
  player.updateMatrixWorld(true)
  handPoint.set(-.048,-.341,0).applyMatrix4(hand.elbow.matrixWorld)
+ if(work&&work.s===spots[0]&&!work.applied&&work.time>=.108){
+  if(handPoint.distanceTo(sites[0])<=.03){
+   work.applied=true
+   work.s.act()
+  }else if(work.time>.32){
+   work=null
+   toast('再朝工具箱挪近一点，伸手拿取保险丝',1600)
+  }
+ }
  gripFrame();fuseMesh.scale.set(.117,.18,.117);fuseMesh.position.copy(state.hasFuse?handPoint:sites[0])
  if(state.hasFuse)hand.elbow.getWorldQuaternion(fuseMesh.quaternion);else fuseMesh.rotation.set(0,0,Math.PI/2)
 }
@@ -1267,7 +1323,8 @@ loop.position.set(0,-.23,0);loop.rotation.x=1.28;hand.elbow.add(loop)
 const line=new THREE.Mesh(new THREE.CylinderGeometry(.016,.016,1,10),ropeMat);scene.add(line)
 const along=new THREE.Vector3(0,1,0)
 function gripFrame(){
- const f=work?Math.min(1,work.time/.22,(.64-work.time)/.22):0
+ const closeTime=work?.s===spots[0]?.108:.22
+ const f=work?Math.min(1,work.time/closeTime,(.64-work.time)/.22):0
  const pressure=state.hasFuse?1:Math.max(0,f)
  fingertips.forEach((m,j)=>{m.rotation.z=(1-pressure)*(1.19-j*.084);m.rotation.y=.15*pressure})
  thumb.rotation.z=.81*pressure;contact.visible=pressure>.4
@@ -1373,6 +1430,38 @@ const ridges7=tile7(512,(u,v,g)=>{
 MAT.rock.map=ridges7;MAT.rock.bumpMap=ridges7;MAT.rock.bumpScale=.12
 const ground7=ridges7.clone();ground7.repeat.set(16.6,18.3);ground7.needsUpdate=true
 terrain.material.map=ground7;terrain.material.bumpMap=ground7;terrain.material.bumpScale=.013
+// Bake the slope of each repeating height field once, in metres. Keep the
+// source resolution, anisotropy, UV channel, repeat and seam across tiles.
+function bakeSlope92(material,spanX,spanY){
+ const height=material.bumpMap,source=height.image
+ const w=source.width,h=source.height
+ const pixels=source.getContext('2d').getImageData(0,0,w,h).data
+ const target=document.createElement('canvas')
+ target.width=w;target.height=h
+ const context=target.getContext('2d'),out=context.createImageData(w,h)
+ const sample=(x,y)=>pixels[((y+h)%h*w+(x+w)%w)*4]/255
+ const sx=material.bumpScale*w/(2*spanX)
+ const sy=material.bumpScale*h/(2*spanY)
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   const dx=(sample(x-1,y)-sample(x+1,y))*sx
+   const dy=(sample(x,y+1)-sample(x,y-1))*sy
+   const len=127.5/Math.sqrt(1+dx*dx+dy*dy)
+   const j=(y*w+x)*4
+   out.data[j]=127.5+dx*len
+   out.data[j+1]=127.5+dy*len
+   out.data[j+2]=127.5+len
+   out.data[j+3]=255
+ }
+ context.putImageData(out,0,0)
+ const normals=new THREE.CanvasTexture(target)
+ normals.channel=height.channel
+ normals.wrapS=height.wrapS;normals.wrapT=height.wrapT
+ normals.repeat.copy(height.repeat);normals.offset.copy(height.offset)
+ normals.anisotropy=height.anisotropy
+ material.normalMap=normals
+ material.bumpMap=null
+}
+bakeSlope92(terrain.material,500/16.6,500/18.3)
 const tp7=terrGeo.attributes.position,tc7=terrGeo.attributes.color
 for(let j=0;j<tp7.count;j++){
  const x=tp7.getX(j),y=tp7.getY(j),z=tp7.getZ(j)
@@ -1396,6 +1485,8 @@ scene.background.setHex(0xb0d9e2);sky0.copy(scene.background)
 water.material.color.setHex(0x297f95);sea0.copy(water.material.color)
 const wave7=tile7(256,(u,v,g)=>{const a=118+Math.sin(v*94.24778+g*23)*39+g*72;return [a,a,a]})
 wave7.repeat.set(42,52);water.material.bumpMap=wave7;water.material.bumpScale=.078
+bakeSlope92(water.material,1200/42,1200/52)
+water.material.normalMap.offset=wave7.offset
 water.material.roughness=.38;water.material.opacity=.96
 const sky7=new THREE.Mesh(new THREE.SphereGeometry(465,36,24),new THREE.ShaderMaterial({
  side:THREE.BackSide,depthWrite:false,vertexShader:'varying vec3 ray; void main(){ray=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -1618,7 +1709,10 @@ function batch8(root){
  const center=new V7().setFromMatrixPosition(m.matrixWorld)
  const leaf=!!m.material.userData.leafy
  const solid=!leaf&&!m.material.map&&!m.material.transparent&&!m.material.emissive?.getHex()&&!m.material.vertexColors&&m.material.side===THREE.FrontSide&&m.material.roughness>.65
- const id=(leaf?'leaf':solid?'solid':m.material.uuid)+'-'+Math.floor(center.x/80)+'-'+Math.floor(center.z/80)
+ // Cluster dense foliage more tightly along the coast. Keep sparse material
+ // groups large so the hardware can still submit them in a single draw.
+ const cell=leaf?40:solid?60:80
+ const id=(leaf?'leaf':solid?'solid':m.material.uuid)+'-'+Math.floor(center.x/cell)+'-'+Math.floor(center.z/cell)
  if(!bins.has(id))bins.set(id,{pos:[],norm:[],uv:[],rgb:[],paint:leaf||solid,mat:m.material})
  const b=bins.get(id),g=m.geometry.index?m.geometry.toNonIndexed():m.geometry,t=new THREE.Matrix3().getNormalMatrix(m.matrixWorld),v=new V7()
  for(let j=0;j<g.attributes.position.count;j++){
@@ -1980,6 +2074,8 @@ const breeze84=(()=>{
  pier.remove(m)
  }
  for(const [i,name] of ['position','normal','uv','uv1','uv2'].entries())geom.setAttribute(name,new THREE.Float32BufferAttribute(arrays[i],i<2?3:2))
+ index87(geom)
+ bakeSlope92(mat,17,3.9)
  const mesh=new THREE.Mesh(geom,mat);mesh.receiveShadow=mesh.castShadow=true;mesh.renderOrder=-60;scene.add(mesh)
  for(const m of [...pier.children])supports.add(m)
  batch8(supports)
@@ -2000,7 +2096,8 @@ const breeze84=(()=>{
  for(const name of Object.keys(base.attributes))tile.setAttribute(name,base.attributes[name])
  for(const j of ids)bounds.expandByPoint(v.fromBufferAttribute(base.attributes.position,j))
  tile.setIndex(ids);tile.boundingBox=bounds;tile.boundingSphere=bounds.getBoundingSphere(new THREE.Sphere())
- const m=new THREE.Mesh(tile,terrain.material);m.renderOrder=-40;m.userData.static87=true;m.matrixAutoUpdate=false;m.receiveShadow=true;scene.add(m)
+ // Draw the opaque ground after props so the depth test rejects hidden terrain fragments.
+ const m=new THREE.Mesh(tile,terrain.material);m.renderOrder=80;m.userData.static87=true;m.matrixAutoUpdate=false;m.receiveShadow=true;scene.add(m)
  }
 }
 function path87(p,d){
@@ -2165,7 +2262,17 @@ const atlas87=(()=>{
  },
  camera(t,c){
  const p=state.pos,u=Math.abs(p.x-54),v=Math.abs(p.z+103)
- this.close=u<26&&Math.abs(p.z+103-bend87(p.x))<4.8
+ const stationDistance=Math.hypot(p.x-29,p.z+100)
+ const atRadio=stationDistance<2.35&&p.y<9
+ const lateral=Math.abs(p.z+103-bend87(p.x))
+ const width=this.close?4.65:4.15
+ this.close=!atRadio&&p.y<9.5&&u<(this.close?25.5:24.8)&&lateral<width
+ this.zone=atRadio?'radio':this.close?'cave':
+   Math.hypot(p.x-54,p.z+146)<6?'summit':
+   p.z< -109&&u<42?'ridge':
+   Math.hypot(p.x-52,p.z+44)<10?'windmill':
+   Math.hypot(p.x+58,p.z+48)<10?'light':
+   Math.abs(p.x)<14&&p.z>-28&&p.z<30?'dock':'bay'
  if(this.close){
  t.y=p.y+1.45;c.set(p.x-Math.sin(state.yaw)*3.7,Math.min(7.36,p.y+2.36),clamp7(p.z-Math.cos(state.yaw)*3.7,-105.12+bend87(p.x-Math.sin(state.yaw)*3.7),-100.88+bend87(p.x-Math.sin(state.yaw)*3.7)))
  if(Math.abs(c.z-p.z)<.48&&Math.abs(c.x-p.x)<.48)c.x=p.x+(p.x<54?-1.1:1.1)
@@ -2175,14 +2282,29 @@ const atlas87=(()=>{
  const p=state.pos,u=Math.abs(p.x-54),v=Math.abs(p.z+103),near=Math.hypot(p.x-54,p.z+146)
  gems.visible=u<46&&v<30;for(const m of interior)m.visible=gems.visible
  let text=''
- if(this.close&&Math.abs(p.z+103-bend87(p.x))<3.65){
+ if(this.zone==='cave'){
  text='潮汐洞 · 循蓝晶穿行　K 返回近端洞口'
  if(u<2.2&&!this.chart&&state.grounded){this.chart=true;toast('取得潮流图 · 滑翔巡航速度提高 1.4 米/秒　I 查看手记',4500)}
- }else if(near<44)text='望潮岭 · 沿金色路标登顶　I 海湾手记'
+ }else if(this.zone==='ridge'||this.zone==='summit')text='望潮岭 · 沿金色路标登顶　I 海湾手记'
  if(near<4&&state.grounded&&!this.summit){this.summit=true;this.on=false;toast('望潮岭已测绘 · 朝海港起跳可借上升气流',4000)}
  if(this.summit&&near<6&&keys.Space&&state.pos.y<top+8&&Math.cos(state.yaw+.35)>.45){state.vy=5.2;state.grounded=false;state.gliding=false}
  if(this.summit&&near<6)text='望潮岭 · 面向海港按住空格，借风返航'
  if(!text&&elapsed<9&&!this.on&&!wind83.active&&!landing85.active&&!breeze84.racing&&!wild82.stats.mode)text="M 探索望潮岭与潮汐洞　O 观察动物";if(this.on&&!text){const x=this.summit?32:25,z=this.summit?-103:-111;text=(this.summit?'潮汐洞西口':'望潮岭西径')+' · '+Math.round(Math.hypot(x-p.x,z-p.z))+' 米　M 关闭导航'}
+ if(this.zone==='radio'){
+   const inUse=work&&work.s===spots[6]
+   text=inUse?'西岸电台 · 正在发报，请保持站立':
+     dispatch89.sent?'西岸电台 · 已收到回电，前往灯塔':
+     spots[6].can()?'西岸电台 · 靠近电键，按 E 发报':
+     '西岸电台 · 按 P 核对巡护进度'
+ }else if(this.zone==='windmill'){
+   text=state.done.windmill?'风车 · 供电正常':'风车 · 面向控制台按 E 校准'
+ }else if(this.zone==='light'){
+   text=dispatch89.sent?'灯塔 · 按 E 调整透镜':'灯塔 · 等待岸台回电'
+ }else if(this.zone==='dock'&&!this.on&&elapsed<9){
+   text='海港码头 · 按 P 查看巡护航图'
+ }
+ if(state.finished)text=''
+ if(!guide.id)guide.id='area-guide'
  if(guide.hidden!==!text)guide.hidden=!text;if(guide.textContent!==text)guide.textContent=text
  }}
  addEventListener('keydown',e=>{if(e.repeat)return
@@ -2239,6 +2361,74 @@ function index87(g){
  g.setIndex(ids)
 }
 for(const m of scene.children)if(m.userData.static87)index87(m.geometry)
+// A flat stone shares positions across many different normals. Only its
+// position stream is needed for an opaque directional-light depth pass.
+const depth90=(()=>{
+ const records=[]
+ let originalCount=0,depthCount=0
+ function compact(source){
+   const position=source.getAttribute('position')
+   if(!position||position.count<240||position.itemSize!==3)return
+   if(position.isInterleavedBufferAttribute||position.normalized)return
+   if(source.morphAttributes.position||source.drawRange.start!==0)return
+   if(Number.isFinite(source.drawRange.count))return
+   const xyz=position.array
+   const packed=[]
+   const topology=[]
+   const remap=new Map()
+   const count=source.index?source.index.count:position.count
+   for(let i=0;i<count;i++){
+     const vertex=source.index?source.index.getX(i):i
+     const j=vertex*3
+     const x=xyz[j],y=xyz[j+1],z=xyz[j+2]
+     const key=x+','+y+','+z
+     let target=remap.get(key)
+     if(target===undefined){
+       target=packed.length/3
+       packed.push(x,y,z)
+       remap.set(key,target)
+     }
+     topology.push(target)
+   }
+   if(packed.length>=position.count*2.4)return
+   const depth=new THREE.BufferGeometry()
+   depth.setAttribute('position',new THREE.Float32BufferAttribute(packed,3))
+   depth.setIndex(topology)
+   if(!source.boundingSphere)source.computeBoundingSphere()
+   depth.boundingSphere=source.boundingSphere.clone()
+   originalCount+=position.count
+   depthCount+=packed.length/3
+   return depth
+ }
+ for(const mesh of scene.children){
+   if(!mesh.isMesh||!mesh.castShadow||!mesh.userData.static87)continue
+   const mat=mesh.material
+   if(Array.isArray(mat)||mat.transparent||mat.alphaTest||mat.alphaMap)continue
+   if(mat.displacementMap||mesh.customDepthMaterial||mat.isShaderMaterial)continue
+   if(mesh.isInstancedMesh||mesh.isSkinnedMesh||mat.userData.leafy)continue
+   const source=mesh.geometry
+   const reduced=compact(source)
+   if(reduced)records.push({mesh,source,reduced})
+ }
+ const shadows=renderer.shadowMap
+ const renderShadows=shadows.render.bind(shadows)
+ const active=[]
+ shadows.render=function(...args){
+   if(!shadows.enabled||(!shadows.autoUpdate&&!shadows.needsUpdate))return renderShadows(...args)
+   try{
+     for(const entry of records){
+       if(!entry.mesh.visible||entry.mesh.geometry!==entry.source)continue
+       active.push(entry)
+       entry.mesh.geometry=entry.reduced
+     }
+     return renderShadows(...args)
+   }finally{
+     for(const entry of active)entry.mesh.geometry=entry.source
+     active.length=0
+   }
+ }
+ return {meshes:records.length,originalCount,depthCount}
+})()
 // Combine rigid painted details in the original joint space; keep textured items separate.
 function join88(group){
  const sub=new THREE.Group()

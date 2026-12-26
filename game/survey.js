@@ -252,6 +252,25 @@ const survey89 = (() => {
   }
 
   function landmarks() {
+    const post=passage91.a
+    if(post.stage<4){
+      pen.save()
+      pen.lineWidth=2
+      pen.setLineDash([5,3])
+      passage91.routes.forEach((route,i)=>{
+        if(post.route>=0&&i!==post.route)return
+        const points=post.route<0?[[3,10],...route[2]]:[[state.pos.x,state.pos.z],...(post.stage===0?route[2].slice(post.leg):[passage91.guide()])]
+        pen.strokeStyle=['#ffb25c','#5af6e8','#e6acff'][i]
+        pen.beginPath()
+        points.forEach(([x,z],k)=>{
+          const [u,v]=project({x,z})
+          if(!k)pen.moveTo(u,v)
+          else pen.lineTo(u,v)
+        })
+        pen.stroke()
+      })
+      pen.restore()
+    }
     const offsets = [
       [7, 4], [7, -5], [-29, -8], [-17, 18],
       [5, -7], [-30, 16], [7, 3]
@@ -514,7 +533,7 @@ const survey89 = (() => {
     map.style.display = page === 3 ? 'none' : 'block'
     if (page < 3) drawMap(p)
     if (page === 0) {
-      body.textContent = currentAdvice(p) + '\n金线山径 · 蓝线洞道 · 白线足迹'
+      body.textContent = currentAdvice(p) + '\n'+(passage91.a.route<0?'邮路  1 橙耗一枚 · 2 青免费 · 3 紫补一枚':'虚线邮路 · 金线山径 · 蓝线洞道 · 白线足迹')
     } else if (page === 5) {
       caveGuide(p)
     } else if (page === 4) {
